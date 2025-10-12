@@ -1,5 +1,4 @@
 services:
-  # nginx（Env1用）— 今後は基本起動しない。必要なら `--profile extra` で起動
   nginx:
     image: nginx:latest
     container_name: nginx
@@ -10,13 +9,11 @@ services:
     ports:
       - "8090:8090"
     stdin_open: true
-    profiles: [extra]
-
-  # Flask（Env2用）
+    profiles:
+      - extra   # ← これで通常は起動しない
   flask:
     build:
       context: .
-    # ここを見る → Dockerfile は ./docker/flask/Dockerfile
       dockerfile: ./docker/flask/Dockerfile
     container_name: flask
     working_dir: /usr/share/flask
