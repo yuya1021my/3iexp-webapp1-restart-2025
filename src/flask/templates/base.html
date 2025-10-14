@@ -1,3 +1,4 @@
+{% if posts is defined %}
 <form action="{{ url_for('bulk_delete') }}" method="post" id="bulkDeleteForm"
       onsubmit="return confirm('選択した投稿を削除します。よろしいですか？')">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -16,7 +17,7 @@
         <th>posttime</th>
         <th>nickname</th>
         <th>postmessage</th>
-        <th>edit</th>
+        <th>edit</th>  {# ← 追加してるなら残す #}
       </tr>
     </thead>
     <tbody>
@@ -27,7 +28,7 @@
         <td>{{ p.posttime }}</td>
         <td>{{ p.nickname }}</td>
         <td>{{ p.postmessage }}</td>
-        <td><a href="{{ url_for('edit_post_form', id=p.id) }}">Edit</a></td>
+        <td><a href="{{ url_for('edit_post_form', id=p.id) }}">Edit</a></td> {# ← 追加してるなら残す #}
       </tr>
       {% endfor %}
     </tbody>
@@ -42,7 +43,6 @@
   const selectAll = document.getElementById('selectAll');
   const btn = document.getElementById('delBtn');
   const cnt = document.getElementById('selCount');
-
   const rows = () => Array.from(form.querySelectorAll('input.rowchk'));
 
   function updateUI(){
@@ -62,3 +62,4 @@
   updateUI();
 })();
 </script>
+{% endif %}
