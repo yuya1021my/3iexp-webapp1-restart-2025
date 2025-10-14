@@ -1,11 +1,15 @@
+# Python
 __pycache__/
 *.pyc
-.venv/
-venv/
-node_modules/
-dist/
-build/
+
+# Docker / backup
+*.bak
+src/docker/postgresql/init_bak/
+
+# env は追跡しない
 .env
-.env.*
-.DS_Store
-*.log
+src/.env
+
+# ただしサンプルは追跡する
+!.env.sample
+!src/.env.sample
