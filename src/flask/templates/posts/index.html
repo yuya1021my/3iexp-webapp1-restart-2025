@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <title>Posts</title>
+</head>
+<body>
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% if msgs %}
+      <ul class="flash">
+        {% for cat, msg in msgs %}
+          <li class="flash-{{ cat }}">{{ msg }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  {% endwith %}
+
+  <h1>Posts</h1>
+
+  <form action="{{ url_for('bulk_delete') }}" method="post" id="bulkDeleteForm"
+        onsubmit="return confirm('選択した投稿を削除します。よろしいですか？')">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="toolbar" style="margin:8px 0;">
+      <label><input type="checkbox" id="selectAll"> 全選択</label>
+      <span id="selCount">0</span> 件選択中
+      <button type="submit" id="delBtn" disabled>Delete</button>
+    </div>
+
+    <table class="posts-table" border="1" cellspacing="0" cellpadding="4">
+      <thead>
+        <tr>
+          <th>del</th>
+          <th>id</th>
+          <th>posttime</th>
+          <th>nickname</th>
+          <th>postmessage</th>
+          <th>edit</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in posts|default([]) %}
+        <tr>
+          <td><input type="checkbox" class="rowchk" name="ids" value="{{ p.id }}"></td>
+          <td>{{ p.id }}</td>
+          <td>{{ p.posttime }}</td>
+          <td>{{ p.nickname }}</td>
+          <td>{{ p.postmessage }}</td>
+          <td><a href="{{ url_for('edit_post_form', id=p.id) }}">Edit</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </form>
+
+  <script>
+  (function(){
+    const form = document.getElementById('bulkDeleteForm');
+    if (!form) return;
+    const selectAll = document.getElementById('selectAll');
+    const btn = document.getElementById('delBtn');
+    const cnt = document.getElementById('selCount');
+    const rows = () => Array.from(form.querySelectorAll('input.rowchk'));
+    function updateUI(){
+      const n = rows().filter(c => c.checked).length;
+      if (cnt) cnt.textContent = n;
+      if (btn) btn.disabled = n === 0;
+    }
+    if (selectAll) {
+      selectAll.addEventListener('change', e => {
+        rows().forEach(c => c.checked = e.target.checked);
+        updateUI();
+      });
+    }
+    rows().forEach(c => c.addEventListener('change', updateUI));
+    updateUI();
+  })();
+  </script>
+</body>
+</html>
