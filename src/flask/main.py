@@ -1,47 +1,62 @@
-# /usr/share/flask/main.py
-from flask import Flask, render_template, request, redirect, url_for, flash
-from settingdb import Session
-from Post import Post
-from sqlalchemy.exc import SQLAlchemyError
+# --- 既存のimportの近くに ---
+from flask import render_template, request, redirect, url_for, flash
+from flask_login import login_required
+import os
 
-app = Flask(__name__)
-app.secret_key = "dev"  # flashを使うなら必要。提出物なら任意でOK
+# psycopg / psycopg2 どちらでも動く get_conn（未定義なら追加）
+try:
+    import psycopg
+    def get_conn():
+        return psycopg.connect(
+            host=os.getenv("DB_HOST", "postgres"),
+            dbname=os.getenv("DB_NAME", "appdb"),
+            user=os.getenv("DB_USER", "dbuser"),
+            password=os.getenv("DB_PASSWORD", "")
+        )
+except Exception:
+    import psycopg2
+    def get_conn():
+        return psycopg2.connect(
+            host=os.getenv("DB_HOST", "postgres"),
+            dbname=os.getenv("DB_NAME", "appdb"),
+            user=os.getenv("DB_USER", "dbuser"),
+            password=os.getenv("DB_PASSWORD", "")
+        )
 
-# セッションを確実にクリーンアップ
-@app.teardown_appcontext
-def remove_session(exc=None):
-    Session.remove()
+# --- 編集フォーム表示 ---
+@app.get("/posts/<int:id>/edit")
+@login_required
+def edit_post_form(id):
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute("SELECT id, nickname, postmessage FROM posts WHERE id=%s", (id,))
+        row = cur.fetchone()
+    if not row:
+        flash("対象の投稿が見つかりません。", "warning")
+        return redirect("/posts")
+    post = dict(id=row[0], nickname=row[1], postmessage=row[2])
+    return render_template("posts/edit.html", post=post)
 
-@app.route("/")
-def index():
-    return redirect(url_for("posts"))
+# --- 更新処理 ---
+@app.post("/posts/<int:id>")
+@login_required
+def edit_post(id):
+    nickname = (request.form.get("nickname") or "").strip()
+    postmessage = (request.form.get("postmessage") or "").strip()
 
-@app.route("/posts", methods=["GET", "POST"])
-def posts():
-    if request.method == "POST":
-        nick = request.form.get("nickname", "").strip()[:50]  # カラム長に合わせて安全側に切り詰め
-        msg  = request.form.get("message", "").strip()
-        if nick and msg:
-            db = Session()
-            try:
-                db.add(Post(nickname=nick, postmessage=msg))
-                db.commit()
-                flash("投稿しました。", "ok")
-            except SQLAlchemyError:
-                db.rollback()
-                flash("DB書き込みに失敗しました。", "error")
-            finally:
-                db.close()
-        return redirect(url_for("posts"))
+    if not nickname or not postmessage:
+        flash("nickname と postmessage は必須です。", "warning")
+        return redirect(url_for("edit_post_form", id=id))
 
-    db = Session()
     try:
-        # 新しい投稿が上に来る方が確認しやすい
-        rows = db.query(Post).order_by(Post.id.desc()).all()
-        return render_template("posts.html", rows=rows)
-    finally:
-        db.close()
+        with get_conn() as conn, conn.cursor() as cur:
+            cur.execute(
+                "UPDATE posts SET nickname=%s, postmessage=%s WHERE id=%s",
+                (nickname, postmessage, id),
+            )
+            conn.commit()
+        flash("更新しました。", "success")
+    except Exception as e:
+        print("edit_post error:", repr(e))
+        flash("更新に失敗しました。", "danger")
 
-if __name__ == "__main__":
-    # compose のポート公開(8080)と合わせる
-    app.run(host="0.0.0.0", port=8080, debug=True)
+    return redirect("/posts")
