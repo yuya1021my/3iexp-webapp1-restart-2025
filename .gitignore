@@ -9,3 +9,14 @@ build/
 .env.*
 .DS_Store
 *.log
+src/.env
+src/.env
+
+# Allow sample envs (put after the ignore rules)
+!.env.sample
+!.env.example
+!src/.env.sample
+!src/.env.example
+
+# ignore backups
+*.bak
