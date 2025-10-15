@@ -1,28 +1,69 @@
-{% extends "base.html" %}
-{% block content %}
-<h1>Posts</h1>
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Posts</title>
+  <style>
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #777; padding: 8px; }
+    th { background: #f4f4f4; text-align: left; }
+    .flash-ok { background:#e6ffed; border:1px solid #b7eb8f; padding:.6rem; margin:.5rem 0; }
+    .flash-err{ background:#fff1f0; border:1px solid #ffa39e; padding:.6rem; margin:.5rem 0; }
+  </style>
+</head>
+<body>
+  <h1>Posts</h1>
 
-<form method="post">
-  <p>nickname: <input type="text" name="nickname"></p>
-  <p>message:  <input type="text" name="message"></p>
-  <button type="submit">Add</button>
-</form>
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% if msgs %}
+      {% for cat, msg in msgs %}
+        <div class="flash-{{ 'ok' if cat=='ok' else 'err' }}">{{ msg }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
 
-<table border="1" cellspacing="0" cellpadding="8">
-  <thead>
-    <tr><th>id</th><th>posttime</th><th>nickname</th><th>postmessage</th></tr>
-  </thead>
-  <tbody>
-    {% for r in rows %}
-      <tr>
-        <td>{{ r.id }}</td>
-        <td>{{ r.posttime }}</td>
-        <td>{{ r.nickname | e }}</td>
-        <td>{{ r.postmessage | e }}</td>
-      </tr>
-    {% else %}
-      <tr><td colspan="4">No data</td></tr>
-    {% endfor %}
-  </tbody>
-</table>
-{% endblock %}
+  <!-- 追加フォーム（既存） -->
+  <form action="{{ url_for('posts') }}" method="post" style="margin-bottom:1rem;">
+    <div>
+      <label>Nickname:
+        <input type="text" name="nickname" maxlength="50" placeholder="your name">
+      </label>
+    </div>
+    <div>
+      <label>Message:
+        <input type="text" name="message" placeholder="say something...">
+      </label>
+    </div>
+    <button type="submit">Add</button>
+  </form>
+
+  <!-- 削除フォーム（新規） -->
+  <form action="{{ url_for('delete_posts') }}" method="post">
+    <table>
+      <thead>
+        <tr>
+          <th>del</th>
+          <th>id</th>
+          <th>posttime</th>
+          <th>nickname</th>
+          <th>postmessage</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td><input type="checkbox" name="mark_{{ r.id }}"></td>
+          <td>{{ r.id }}</td>
+          <td>{{ r.posttime }}</td>
+          <td>{{ r.nickname }}</td>
+          <td>{{ r.postmessage }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div style="margin-top:.8rem;">
+      <button type="submit" onclick="return confirm('選択した投稿を削除します。よろしいですか？');">Delete</button>
+    </div>
+  </form>
+</body>
+</html>

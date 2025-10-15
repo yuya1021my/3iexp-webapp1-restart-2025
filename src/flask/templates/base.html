@@ -28,7 +28,7 @@
         <td>{{ p.posttime }}</td>
         <td>{{ p.nickname }}</td>
         <td>{{ p.postmessage }}</td>
-        <td><a href="{{ url_for('edit_post_form', id=p.id) }}">Edit</a></td> {# ← 追加してるなら残す #}
+        <td><a href="/posts/{{ p.id }}/edit">Edit</a></td> {# ← 追加してるなら残す #}
       </tr>
       {% endfor %}
     </tbody>

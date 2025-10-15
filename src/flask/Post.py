@@ -1,44 +1,36 @@
-# flask/Post.py
-from datetime import datetime
-from sqlalchemy import Column, Integer, String, DateTime, Text, func
-from settingdb import Session, Base
+# yourapp/blueprints/posts.py
+from flask import Blueprint, request, redirect, url_for, flash, render_template
+from flask_login import login_required
+from sqlalchemy import delete
+from yourapp.extensions import db
+from yourapp.models import Post
 
-class Post(Base):
-    __tablename__ = "posts"
-    id          = Column(Integer, primary_key=True, autoincrement=True)
-    # 新規INSERT時にDB側で現在時刻を自動セット（NULLにならない）
-    posttime    = Column(DateTime, server_default=func.now(), nullable=False)
-    nickname    = Column(String(50))
-    postmessage = Column(Text)
+bp = Blueprint("posts", __name__)
 
-def testfunc1():
-    """foo さんのメッセージのみ"""
-    db = Session()
-    try:
-        rows = db.query(Post).filter(Post.nickname == "foo").order_by(Post.id.asc()).all()
-        return [(r.id, r.nickname, r.postmessage) for r in rows]
-    finally:
-        db.close()
+# 一覧（posts.index）: テンプレに posts を渡す
+@bp.get("/posts")
+@login_required
+def index():
+    posts = db.session.query(Post).order_by(Post.id.desc()).all()
+    return render_template("posts/index.html", posts=posts)
 
-def testfunc2():
-    """2021年以前(2021, 2020)のメッセージ"""
-    db = Session()
-    try:
-        rows = db.query(Post).filter(Post.posttime < datetime(2022, 1, 1)).order_by(Post.id.asc()).all()
-        return [(r.id, r.posttime, r.postmessage) for r in rows]
-    finally:
-        db.close()
+# 一括削除
+@bp.post("/posts/delete")
+@login_required
+def bulk_delete():
+    raw_ids = request.form.getlist("ids")             # ['1','3',...]
+    ids = [int(x) for x in raw_ids if x.isdigit()]
+    if not ids:
+        flash("削除対象が選択されていません。", "warning")
+        return redirect(url_for("posts.index"))
 
-def testfunc3():
-    """メッセージに '4' を含む"""
-    db = Session()
-    try:
-        rows = db.query(Post).filter(Post.postmessage.contains("4")).order_by(Post.id.asc()).all()
-        return [(r.id, r.postmessage) for r in rows]
-    finally:
-        db.close()
+    deleted = 0
+    CHUNK = 800  # SQLite 等のプレースホルダ上限対策
+    with db.session.begin():
+        for i in range(0, len(ids), CHUNK):
+            chunk = ids[i:i+CHUNK]
+            res = db.session.execute(delete(Post).where(Post.id.in_(chunk)))
+            deleted += res.rowcount or 0
 
-if __name__ == "__main__":
-    print("testfunc1:", testfunc1())
-    print("testfunc2:", testfunc2())
-    print("testfunc3:", testfunc3())
+    flash(f"{deleted}件を削除しました。", "success")
+    return redirect(url_for("posts.index"))

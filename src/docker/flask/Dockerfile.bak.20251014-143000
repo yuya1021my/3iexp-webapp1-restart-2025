@@ -1,0 +1,12 @@
+FROM python:3.12-slim
+
+WORKDIR /usr/share/flask
+
+# 依存関係を先に入れるとキャッシュが効く
+COPY ./flask/requirements.txt /usr/share/flask/requirements.txt
+RUN pip install --no-cache-dir -r /usr/share/flask/requirements.txt
+
+# アプリ本体
+COPY ./flask /usr/share/flask
+
+CMD ["python3", "/usr/share/flask/main.py"]
